@@ -51,7 +51,7 @@ pipeline {
 
         stage('Trivy Security Scan') {
             steps {
-                sh "trivy image --severity HIGH,CRITICAL --exit-code 0 ${IMAGE_TAG}"
+                sh "TMPDIR=/var/lib/jenkins/tmp trivy image --cache-dir /var/lib/jenkins/.cache/trivy --severity HIGH,CRITICAL --exit-code 0 ${IMAGE_TAG}"
             }
         }
 
