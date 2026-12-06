@@ -60,6 +60,7 @@ import hudson.plugins.git.BranchSpec
 import com.cloudbees.jenkins.GitHubPushTrigger
 
 def instance = Jenkins.getInstance()
+instance.setNumExecutors(2)
 def jobName = "shopops-ui-pipeline"
 if (instance.getItem(jobName) == null) {
     def job = instance.createProject(WorkflowJob, jobName)
@@ -75,8 +76,18 @@ instance.save()
 GROOVY
 chown -R jenkins:jenkins /var/lib/jenkins
 
-mkdir -p /var/lib/jenkins/.kube
-chown -R jenkins:jenkins /var/lib/jenkins/.kube
+mkdir -p /var/lib/jenkins/.kube /var/lib/jenkins/tmp
+chown -R jenkins:jenkins /var/lib/jenkins
+
+# Use disk-backed tmpdir and 2G /tmp tmpfs so Jenkins Disk Space Monitor stays online
+mount -o remount,size=2G /tmp || true
+grep -q "/tmp " /etc/fstab || echo "tmpfs /tmp tmpfs defaults,size=2G 0 0" >> /etc/fstab
+mkdir -p /etc/systemd/system/jenkins.service.d
+cat <<'EOF' > /etc/systemd/system/jenkins.service.d/override.conf
+[Service]
+Environment="JAVA_OPTS=-Djava.awt.headless=true -Djava.io.tmpdir=/var/lib/jenkins/tmp"
+EOF
+systemctl daemon-reload
 
 systemctl enable --now jenkins
 echo "Jenkins bootstrap completed at $(date -u)"
