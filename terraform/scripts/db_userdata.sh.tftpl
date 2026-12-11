@@ -1,0 +1,56 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee /var/log/shopops-db-bootstrap.log) 2>&1
+
+dnf update -y
+dnf install -y docker
+systemctl enable --now docker
+
+mkdir -p /opt/shopops-db/mysql /opt/shopops-db/postgres
+
+cat <<EOF > /opt/shopops-db/docker-compose.yml
+services:
+  mysql:
+    image: public.ecr.aws/docker/library/mysql:8.0
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: "${db_password}"
+      MYSQL_DATABASE: "catalog"
+      MYSQL_USER: "catalog"
+      MYSQL_PASSWORD: "${db_password}"
+    ports:
+      - "3306:3306"
+    volumes:
+      - /opt/shopops-db/mysql:/var/lib/mysql
+  postgres:
+    image: public.ecr.aws/docker/library/postgres:16.1
+    restart: always
+    environment:
+      POSTGRES_DB: "orders"
+      POSTGRES_USER: "orders"
+      POSTGRES_PASSWORD: "${db_password}"
+    ports:
+      - "5432:5432"
+    volumes:
+      - /opt/shopops-db/postgres:/var/lib/postgresql/data
+EOF
+
+# Install docker compose plugin or run containers directly
+docker run -d --name shopops-mysql --restart always \
+  -e MYSQL_ROOT_PASSWORD="${db_password}" \
+  -e MYSQL_DATABASE="catalog" \
+  -e MYSQL_USER="catalog" \
+  -e MYSQL_PASSWORD="${db_password}" \
+  -p 3306:3306 \
+  -v /opt/shopops-db/mysql:/var/lib/mysql \
+  public.ecr.aws/docker/library/mysql:8.0
+
+docker run -d --name shopops-postgres --restart always \
+  -e POSTGRES_DB="orders" \
+  -e POSTGRES_USER="orders" \
+  -e POSTGRES_PASSWORD="${db_password}" \
+  -p 5432:5432 \
+  -v /opt/shopops-db/postgres:/var/lib/postgresql/data \
+  public.ecr.aws/docker/library/postgres:16.1
+
+echo "Account 1 Database Host (MySQL 8.0 + PostgreSQL 16.1) ready at $(date -u)"

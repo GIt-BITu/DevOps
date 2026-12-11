@@ -1,0 +1,61 @@
+#!/bin/bash
+set -euxo pipefail
+exec > >(tee /var/log/shopops-edge-bootstrap.log) 2>&1
+
+dnf update -y
+dnf install -y docker nginx
+systemctl enable --now docker
+
+# Configure Nginx reverse proxy (:8080) -> peered EKS worker nodes (:30080)
+mkdir -p /etc/nginx/conf.d
+cat <<'EOF' > /etc/nginx/conf.d/shopops-upstream.conf
+upstream eks_ui_nodes {
+    server 127.0.0.1:18080 down;
+}
+
+server {
+    listen 8080 default_server;
+    location /actuator/health/readiness {
+        return 200 "edge-proxy-ok\n";
+    }
+    location / {
+        proxy_pass http://eks_ui_nodes;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 30s;
+    }
+}
+EOF
+
+# Remove default nginx server block conflict if present
+sed -i 's/listen       80;/listen       8081;/g' /etc/nginx/nginx.conf || true
+sed -i 's/listen       \[::\]:80;/listen       [::]:8081;/g' /etc/nginx/nginx.conf || true
+systemctl enable --now nginx
+
+# Configure Grafana container (:3000) with Prometheus datasource directory
+mkdir -p /opt/grafana/data /opt/grafana/provisioning/datasources
+chown -R 472:472 /opt/grafana
+
+cat <<'EOF' > /opt/grafana/provisioning/datasources/prometheus.yaml
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://127.0.0.1:30900
+    isDefault: true
+    editable: true
+EOF
+
+docker run -d --name shopops-grafana --restart always \
+  -p 3000:3000 \
+  -e GF_SECURITY_ADMIN_USER=admin \
+  -e GF_SECURITY_ADMIN_PASSWORD="${grafana_password}" \
+  -v /opt/grafana/data:/var/lib/grafana \
+  -v /opt/grafana/provisioning:/etc/grafana/provisioning \
+  grafana/grafana:11.4.0
+
+echo "Account 2 Edge Host (Nginx Proxy + Grafana) ready at $(date -u)"

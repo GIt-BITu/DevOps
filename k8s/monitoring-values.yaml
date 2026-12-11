@@ -1,20 +1,8 @@
-# k8s/monitoring-values.yaml — kube-prometheus-stack Helm values for ShopOps
+# k8s/monitoring-values.yaml — kube-prometheus-stack in Account 3 EKS
+# Grafana is hosted separately in Account 2 (shopops_edge) and connects over VPC Peering
+
 grafana:
-  enabled: true
-  adminPassword: "ShopOpsGrafana2026!"
-  service:
-    type: NodePort
-    nodePort: 30300
-  persistence:
-    enabled: true
-    size: 5Gi
-    storageClassName: gp3
-  resources:
-    requests:
-      cpu: 100m
-      memory: 256Mi
-    limits:
-      memory: 512Mi
+  enabled: false
 
 prometheus:
   service:

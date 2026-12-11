@@ -1,9 +1,10 @@
-# terraform/jenkins.tf — Jenkins CI/CD EC2 Server (t3.small + LabInstanceProfile)
+# terraform/jenkins.tf — Account 3 (329977820727) Jenkins CI/CD EC2 Server
 
 resource "aws_security_group" "jenkins" {
+  provider    = aws.core
   name        = "${var.project_name}-jenkins-sg"
   description = "Restricted access for Jenkins CI/CD server (Operator + GitHub Webhooks)"
-  vpc_id      = aws_vpc.shopops.id
+  vpc_id      = aws_vpc.core.id
 
   ingress {
     description = "SSH access from operator IP"
@@ -34,16 +35,17 @@ resource "aws_security_group" "jenkins" {
 }
 
 resource "aws_instance" "jenkins" {
-  ami                         = data.aws_ssm_parameter.al2023_ami.value
+  provider                    = aws.core
+  ami                         = data.aws_ssm_parameter.al2023_ami_core.value
   instance_type               = "t3.small"
-  subnet_id                   = aws_subnet.public[0].id
+  subnet_id                   = aws_subnet.core_public[0].id
   vpc_security_group_ids      = [aws_security_group.jenkins.id]
-  key_name                    = aws_key_pair.shopops.key_name
+  key_name                    = aws_key_pair.core.key_name
   iam_instance_profile        = "LabInstanceProfile"
   associate_public_ip_address = true
 
   root_block_device {
-    volume_type = "gp2"
+    volume_type = "gp3"
     volume_size = 30
   }
 

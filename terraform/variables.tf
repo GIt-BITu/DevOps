@@ -1,18 +1,25 @@
 variable "aws_region" {
-  description = "AWS region for ShopOps deployment"
+  description = "AWS region for all 3 Learner Lab accounts"
   type        = string
   default     = "us-east-1"
 }
 
-variable "deployment_mode" {
-  description = "Deployment mode: 'eks' for AWS Academy Learner Lab (managed EKS + ECR) or 'sandbox' for AWS Sandbox (k3s on EC2 + VPC registry)"
+variable "db_profile" {
+  description = "AWS CLI profile for Account 1 (Terraform state & Databases)"
   type        = string
-  default     = "eks"
+  default     = "shopops_db"
+}
 
-  validation {
-    condition     = contains(["eks", "sandbox"], var.deployment_mode)
-    error_message = "deployment_mode must be either 'eks' or 'sandbox'."
-  }
+variable "edge_profile" {
+  description = "AWS CLI profile for Account 2 (Redis, Grafana & Load Balancer)"
+  type        = string
+  default     = "shopops_edge"
+}
+
+variable "core_profile" {
+  description = "AWS CLI profile for Account 3 (EKS, ECR, Jenkins, Prometheus, Monitoring & Serverless)"
+  type        = string
+  default     = "shopops_core"
 }
 
 variable "project_name" {
@@ -22,7 +29,7 @@ variable "project_name" {
 }
 
 variable "cluster_name" {
-  description = "Kubernetes / EKS cluster name"
+  description = "Amazon EKS cluster name"
   type        = string
   default     = "eks-shopops"
 }
@@ -30,13 +37,19 @@ variable "cluster_name" {
 variable "eks_version" {
   description = "Amazon EKS Kubernetes version"
   type        = string
-  default     = "1.30"
+  default     = "1.33"
 }
 
 variable "allowed_cidr" {
-  description = "Operator public IP CIDR allowed for SSH, Jenkins UI, and Kubernetes API access"
+  description = "Operator public IP CIDR allowed for SSH, Jenkins, Grafana, and EKS access"
   type        = string
-  default     = "105.111.10.32/32"
+  default     = "154.251.49.79/32"
+}
+
+variable "alert_email" {
+  description = "Email address for CloudWatch alarms, status reports, and configuration change notifications"
+  type        = string
+  default     = "anes.abdelmalek@univ-constantine2.dz"
 }
 
 variable "github_webhook_cidrs" {
@@ -60,7 +73,7 @@ variable "ssh_public_key_path" {
 }
 
 variable "github_repo_url" {
-  description = "GitHub repository URL for Jenkins Multibranch/Pipeline checkout"
+  description = "GitHub repository URL for Jenkins Pipeline checkout"
   type        = string
   default     = "https://github.com/GIt-BITu/DevOps.git"
 }
