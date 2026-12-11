@@ -5,7 +5,8 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
-echo "=== [1/5] Deleting Kubernetes Services in 'retail' namespace ==="
+echo "=== [1/5] Uninstalling Retail Helm release & deleting Services in 'retail' namespace ==="
+helm uninstall retail -n retail || true
 kubectl delete svc --all -n retail --ignore-not-found=true || true
 
 echo "=== [2/5] Uninstalling Prometheus Helm release in 'monitoring' ==="
@@ -21,7 +22,10 @@ terraform destroy -auto-approve
 echo "=== [5/5] Multi-Account CLI Verification of Cleanup ==="
 for p in shopops_db shopops_edge shopops_core; do
   echo "--- Profile: $p ---"
-  aws ec2 describe-instances --profile "$p" --filters "Name=tag:Project,Values=shopops" "Name=instance-state-name,Values=pending,running,stopping,stopped" --query 'Reservations[*].Instances[*].[InstanceId,State.Name]' --output table
-  aws eks list-clusters --profile "$p" --output text
+  echo "  EC2 shopops : $(aws ec2 describe-instances --profile "$p" --region us-east-1 --filters "Name=tag:Project,Values=shopops" "Name=instance-state-name,Values=pending,running,stopping,stopped" --query 'Reservations[*].Instances[*].[InstanceId,State.Name]' --output text | tr '\n' ' ')"
+  echo "  EKS clusters: $(aws eks list-clusters --profile "$p" --region us-east-1 --query 'clusters' --output text)"
+  echo "  ALBs        : $(aws elbv2 describe-load-balancers --profile "$p" --region us-east-1 --query 'LoadBalancers[*].LoadBalancerName' --output text)"
+  echo "  ElastiCache : $(aws elasticache describe-cache-clusters --profile "$p" --region us-east-1 --query 'CacheClusters[*].CacheClusterId' --output text)"
+  echo "  DynamoDB    : $(aws dynamodb list-tables --profile "$p" --region us-east-1 --query 'TableNames' --output text)"
 done
 echo "=== FinOps Cleanup Complete ==="

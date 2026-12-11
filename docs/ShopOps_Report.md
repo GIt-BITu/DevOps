@@ -13,26 +13,11 @@
 
 <div class="blank-page"></div>
 
-<div class="toc-page">
+<div class="toc-page" markdown="1">
 
 # Table of Contents
 
-1. [Purpose, Objectives & Problem Statement](#1-purpose-objectives--problem-statement)
-2. [Key Features & Capabilities](#2-key-features--capabilities)
-3. [Upstream / Source Repository & ShopOps Adaptations](#3-upstream--source-repository--shopops-adaptations)
-4. [Target Multi-Account Architecture](#4-target-multi-account-architecture)
-5. [Complete Technology Stack](#5-complete-technology-stack)
-6. [Infrastructure & Multi-Account AWS Topology](#6-infrastructure--multi-account-aws-topology)
-7. [End-to-End Operational Flows](#7-end-to-end-operational-flows)
-8. [Project Structure](#8-project-structure)
-9. [Detailed Source Code, Configuration & Script Breakdown](#9-detailed-source-code-configuration--script-breakdown)
-10. [Configurations, Environment Variables & Secrets Hygiene](#10-configurations-environment-variables--secrets-hygiene)
-11. [Technical Choices & Trade-Offs Analysis](#11-technical-choices--trade-offs-analysis)
-12. [Known Limitations & AWS Academy Constraints](#12-known-limitations--aws-academy-constraints)
-13. [Implementation Steps & Commented Screenshots](#13-implementation-steps--commented-screenshots)
-14. [How to Reproduce from Scratch](#14-how-to-reproduce-from-scratch)
-15. [How to Contribute Code & Engineering Tips](#15-how-to-contribute-code--engineering-tips)
-16. [FinOps Cost Governance & Blameless Post-Mortem Summary](#16-finops-cost-governance--blameless-post-mortem-summary)
+[TOC]
 
 </div>
 
@@ -259,34 +244,34 @@ Configured S3 remote state (`shopops-tfstate-430926890962`), DynamoDB lock (`sho
 
 ### Step 4 — Jenkins CI/CD Pipeline, Trivy Scan & ECR Rollout
 ![Jenkins Pipeline Overview](screenshots/06_jenkins_pipeline.png)
-*Figure 3: Jenkins `shopops-ui-pipeline` dashboard triggered via GitHub Webhook.*
+*Figure 3: Jenkins `shopops-ui-pipeline` dashboard showing Build `#1` triggered automatically via GitHub Webhook (`200 OK` delivery).*
 
-![Jenkins Build Console](screenshots/07_jenkins_build3_console.png)
-*Figure 4: Jenkins console confirming GitHub push webhook trigger and multi-stage build.*
+![Jenkins Build #1 Console — Trivy CVE Scan](screenshots/07_jenkins_build1_console.png)
+*Figure 4: Jenkins Build `#1` console displaying Trivy Java vulnerability scan results on `329977820727.dkr.ecr.us-east-1.amazonaws.com/retail-ui:1`.*
 
-![Jenkins Rollout Success](screenshots/07b_jenkins_build3_deploy_success.png)
-*Figure 5: Successful Kubernetes rolling deployment verification and SNS email notification dispatch.*
+![Jenkins Build #1 Rollout & SNS Notification](screenshots/07b_jenkins_build1_deploy_success.png)
+*Figure 5: Successful EKS rolling deployment (`ui` pods `1/1 Running`), SNS notification dispatch (`MessageId: 96ab0d21-bc65-5296-96bc-6eb7a65d4080`), and `Finished: SUCCESS` (`323s`).*
 
 ### Step 5 — Prometheus Alerting & Account 2 Grafana Dashboards
 ![Prometheus CrashLoopBackOff Alert Firing](screenshots/03_prometheus_alerts_firing.png)
-*Figure 6: Prometheus `/alerts` showing `ShopOpsPodCrashLooping` actively `FIRING` in namespace `retail`.*
+*Figure 6: Prometheus `/alerts` showing `ShopOpsPodCrashLooping` and `ShopOpsPodNotReady` actively `FIRING` in namespace `retail`.*
 
 ![Grafana Namespace Pods Dashboard](screenshots/04_grafana_k8s_pods.png)
-*Figure 7: Grafana `Kubernetes / Compute Resources / Namespace (Pods)` scraping Account 3 Prometheus over VPC Peering.*
+*Figure 7: Account 2 Grafana (`3.236.42.81:3000`) `Kubernetes / Compute Resources / Namespace (Pods)` scraping Account 3 Prometheus over VPC Peering (`retail` namespace).*
 
 ![Grafana Cluster Overview Dashboard](screenshots/05_grafana_cluster_overview.png)
-*Figure 8: Cluster-wide CPU and memory telemetry across `retail`, `monitoring`, and `kube-system`.*
+*Figure 8: Live CPU and memory telemetry for the `monitoring` namespace across EKS worker nodes.*
 
 ### Step 6 — CloudWatch, EventBridge, SNS Email & Serverless Audit
 ![Serverless CloudWatch, EventBridge, DynamoDB & S3 Evidence](screenshots/09_serverless_dynamodb_s3.png)
-*Figure 9: Verification of CloudWatch alarm & EventBridge status/config events persisted to Account 1 DynamoDB (`shopops-incidents`), archived to Account 3 S3, and emailed via SNS.*
+*Figure 9: Verification of SNS subscriptions (`anes.abdelmalek@univ-constantine2.dz` + Lambda), `shopops-status-reporter` execution, Account 1 DynamoDB (`shopops-incidents`), and Account 3 S3 JSON archival (`shopops-incidents-329977820727`).*
 
 ### Step 7 — HPA Autoscaling, Rollback & Multi-Account FinOps Teardown
 ![HPA Scaling and Rolling Rollback](screenshots/08_hpa_and_rollback.png)
-*Figure 10: HPA scaling `ui` up to `5` replicas under HTTP load (`467%/50%` CPU) alongside `kubectl rollout undo` verification.*
+*Figure 10: HPA scaling `ui` from `2` to `5` replicas under HTTP load (`496%/50%` peak CPU) alongside `kubectl rollout undo deployment/ui -n retail` verification.*
 
 ![FinOps Cleanup Verified](screenshots/10_finops_cleanup_verified.png)
-*Figure 11: Multi-account `scripts/cleanup.sh` execution and AWS CLI verification confirming zero remaining billable instances or clusters.*
+*Figure 11: Multi-account `scripts/cleanup.sh` execution and AWS CLI verification confirming zero remaining EC2 instances, EKS clusters, ALBs, ElastiCache clusters, or runtime DynamoDB tables.*
 
 ---
 
